@@ -1,5 +1,6 @@
 using UnityEngine;
 using SephiriaAcheronMod.Weapons;
+using SephiriaAcheronMod.Diagnostics;
 
 namespace SephiriaAcheronMod
 {
@@ -17,6 +18,9 @@ namespace SephiriaAcheronMod
 
             HorayModAPI.OnAllDatabasesReady
                 += WeaponRegistry.VerifyRegistration;
+
+            HorayModAPI.OnAllDatabasesReady
+                += WeaponInspector.InspectKatanaWeapons;
         }
 
         protected override void OnModUnloaded()
@@ -29,6 +33,9 @@ namespace SephiriaAcheronMod
 
             HorayModAPI.OnAllDatabasesReady
                 -= WeaponRegistry.VerifyRegistration;
+
+            HorayModAPI.OnAllDatabasesReady
+                -= WeaponInspector.InspectKatanaWeapons;
 
             Debug.Log("[AcheronMod] Mod unloaded.");
         }
