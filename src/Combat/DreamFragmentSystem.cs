@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Mirror;
 using SephiriaAcheronMod.Weapons;
 
 namespace SephiriaAcheronMod.Combat
@@ -65,6 +66,12 @@ namespace SephiriaAcheronMod.Combat
 
         private sealed class PlayerState
         {
+            private const string HudEntityId =
+                "KATANAELECTRICCHARGE";
+
+            private const string HudInstanceId =
+                "AcheronDreamFragment";
+
             private readonly PlayerAvatar player;
             private readonly WeaponControllerSimple controller;
 
@@ -73,6 +80,7 @@ namespace SephiriaAcheronMod.Combat
             private int fragments;
             private int generation;
             private bool active;
+            private bool hudCreated;
 
             public PlayerState(
                 PlayerAvatar player,
@@ -117,6 +125,8 @@ namespace SephiriaAcheronMod.Combat
             {
                 fragments = 0;
                 generation++;
+
+                RemoveFragmentHUD();
             }
 
             private void OnWeaponEquipped(WeaponSimple weapon)
@@ -163,8 +173,7 @@ namespace SephiriaAcheronMod.Combat
                 if (melee.owner != player)
                     return;
 
-                // Each generated attack has its own
-                // reward flag and generation number.
+                // Prevent multiple rewards from the same attack.
                 bool rewarded = false;
                 int attackGeneration = generation;
 
@@ -201,6 +210,8 @@ namespace SephiriaAcheronMod.Combat
 
                 fragments++;
 
+                UpdateFragmentHUD();
+
                 Debug.Log(
                     $"[AcheronMod][Dream] " +
                     $"Fragment gained: {fragments}/{MaxFragments}"
@@ -212,6 +223,43 @@ namespace SephiriaAcheronMod.Combat
                         "[AcheronMod][Dream] Ultimate ready!"
                     );
                 }
+            }
+
+            private void UpdateFragmentHUD()
+            {
+                if (player == null ||
+                    !NetworkServer.active)
+                    return;
+
+                // Create the HUD when the first fragment is gained.
+                if (!hudCreated)
+                {
+                    player.CreateEffectHUD(
+                        HudEntityId,
+                        HudInstanceId
+                    );
+
+                    hudCreated = true;
+                }
+
+                player.SetEffectHUDValueReliable(
+                    HudInstanceId,
+                    fragments.ToString()
+                );
+            }
+
+            private void RemoveFragmentHUD()
+            {
+                if (!hudCreated)
+                    return;
+
+                if (player != null &&
+                    NetworkServer.active)
+                {
+                    player.DestroyEffectHUD(HudInstanceId);
+                }
+
+                hudCreated = false;
             }
         }
     }
