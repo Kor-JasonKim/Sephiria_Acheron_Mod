@@ -510,3 +510,31 @@ uploadticket.json
 
 # Local development configuration
 Directory.Build.local.props
+
+# Game assemblies and resources
+*.dll
+Sephiria_Data/
+WorkshopLocal/
+
+# Decompiled game source
+/decompiled/
+/references/
+Assembly-CSharp.cs
+
+# Diagnostic logs
+*.log
+weapon_dump.txt
+katana_inspection.txt
+
+# Exported game classes
+weaponentity.txt
+weaponsimple.txt
+weaponsimplekatana.txt
+weaponsimplekatananew.txt
+weaponaddon.txt
+weaponcontrollersimple.txt
+newweaponfireadata.txt
+newweaponfiredata.txt
+damageinstance.txt
+newweaponbody.txt
+animator2dbasic.txt
