@@ -1,4 +1,5 @@
 using UnityEngine;
+using SephiriaAcheronMod.Weapons;
 
 namespace SephiriaAcheronMod
 {
@@ -6,11 +7,29 @@ namespace SephiriaAcheronMod
     {
         protected override void OnModLoaded()
         {
-            Debug.Log("[AcheronMod] Hello World!");
+            Debug.Log("[AcheronMod] Mod loaded.");
+
+            HorayModAPI.OnLocalizationReady
+                += WeaponRegistry.RegisterLocalization;
+
+            HorayModAPI.OnLoadWeaponDatabase
+                += WeaponRegistry.RegisterWeapon;
+
+            HorayModAPI.OnAllDatabasesReady
+                += WeaponRegistry.VerifyRegistration;
         }
 
         protected override void OnModUnloaded()
         {
+            HorayModAPI.OnLocalizationReady
+                -= WeaponRegistry.RegisterLocalization;
+
+            HorayModAPI.OnLoadWeaponDatabase
+                -= WeaponRegistry.RegisterWeapon;
+
+            HorayModAPI.OnAllDatabasesReady
+                -= WeaponRegistry.VerifyRegistration;
+
             Debug.Log("[AcheronMod] Mod unloaded.");
         }
     }

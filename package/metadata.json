@@ -1,12 +1,12 @@
 {
   "info": {
-    "title": "Acheron Weapon Mod",
-    "description": "A custom Katana upgrade inspired by Acheron."
+    "title": "River of Oblivion-Acheron",
+    "description": "A custom second-tier Katana upgrade for Bronte, inspired by Acheron from Honkai: Star Rail."
   },
   "mod": {
     "schemaVersion": 1,
     "modId": "kor-jasonkim.acheron-weapon",
-    "version": "0.0.1",
+    "version": "0.0.2",
     "author": "Kor-JasonKim",
     "multiplayer": {
       "installation": "everyone"
