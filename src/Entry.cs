@@ -1,6 +1,7 @@
 using UnityEngine;
 using SephiriaAcheronMod.Weapons;
 using SephiriaAcheronMod.Diagnostics;
+using SephiriaAcheronMod.Combat;
 
 namespace SephiriaAcheronMod
 {
@@ -29,6 +30,15 @@ namespace SephiriaAcheronMod
             HorayModAPI.OnPlayerAvatarSpawnedServerside +=
                 WeaponInspector.AttachDamageProbe;
 
+            HorayModAPI.OnPlayerAvatarSpawnedServerside +=
+                DreamFragmentSystem.Attach;
+
+            HorayModAPI.OnUnitDespawnedServerside +=
+                DreamFragmentSystem.Detach;
+
+            HorayModAPI.OnStartSessionServerside +=
+                DreamFragmentSystem.ResetSession;
+
             Debug.Log("[AcheronMod] Mod loaded.");
         }
 
@@ -56,6 +66,17 @@ namespace SephiriaAcheronMod
                 WeaponInspector.AttachDamageProbe;
 
             WeaponInspector.DetachDamageProbe();
+
+            HorayModAPI.OnPlayerAvatarSpawnedServerside -=
+                DreamFragmentSystem.Attach;
+
+            HorayModAPI.OnUnitDespawnedServerside -=
+                DreamFragmentSystem.Detach;
+
+            HorayModAPI.OnStartSessionServerside -=
+                DreamFragmentSystem.ResetSession;
+
+            DreamFragmentSystem.Cleanup();
 
             AcheronPrefab.Cleanup();
 
