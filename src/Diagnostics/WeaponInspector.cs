@@ -205,6 +205,50 @@ namespace SephiriaAcheronMod.Diagnostics
                 );
             }
         }
+
+        private static PlayerAvatar damageProbePlayer;
+
+        public static void AttachDamageProbe(PlayerAvatar player)
+        {
+            DetachDamageProbe();
+
+            if (player == null)
+                return;
+
+            damageProbePlayer = player;
+            damageProbePlayer.OnAttackUnit += InspectDamage;
+
+            Debug.Log("[AcheronMod] Damage probe attached.");
+        }
+
+        public static void DetachDamageProbe()
+        {
+            if (damageProbePlayer != null)
+            {
+                damageProbePlayer.OnAttackUnit -= InspectDamage;
+            }
+
+            damageProbePlayer = null;
+        }
+
+        private static void InspectDamage(
+            UnitAvatar target, DamageInstance damage)
+        {
+            if (target == null || damage == null)
+                return;
+
+            Debug.Log(
+                $"[AcheronMod][Hit] " +
+                $"ID: {damage.id} | " +
+                $"Element: {damage.elementalType} | " +
+                $"Type: {damage.damageType} | " +
+                $"From: {damage.fromType} | " +
+                $"Damage: {damage.damage} | " +
+                $"Result: {damage.damageResult} | " +
+                $"CustomColor: {damage.useCustomColor} | " +
+                $"Color: {damage.color}"
+            );
+        }
     }
 }
 

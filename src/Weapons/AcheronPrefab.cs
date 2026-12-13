@@ -15,6 +15,9 @@ namespace SephiriaAcheronMod.Weapons
         private static GameObject isolatedPrefab;
         private static GameObject sourcePrefab;
         private static WeaponEntity acheronEntity;
+        private static NewWeaponFireData finalAttackData;
+        private const string FinalAttackFormula =
+            "CHAOS_HIGHEST";
 
         public static void Initialize()
         {
@@ -95,6 +98,7 @@ namespace SephiriaAcheronMod.Weapons
             isolatedPrefab = clone;
 
             acheron.mainWeaponPrefab = isolatedPrefab;
+            ConfigureFinalAttack(katana);
 
             Debug.Log(
                 $"[AcheronMod] Removed ElectricCharge stats: {removed}"
@@ -159,12 +163,73 @@ namespace SephiriaAcheronMod.Weapons
                 Object.Destroy(prefabHolder);
             }
 
+            if (finalAttackData != null)
+            {
+                Object.Destroy(finalAttackData);
+                finalAttackData = null;
+            }
+
             prefabHolder = null;
             isolatedPrefab = null;
             sourcePrefab = null;
             acheronEntity = null;
 
             Debug.Log("[AcheronMod] Prefab resources cleaned up.");
+        }
+
+        private static void ConfigureFinalAttack(WeaponSimple_Katana katana)
+        {
+            var attacks = katana.basicComboAttacks;
+            int index = katana.finalComboIdx;
+
+            if (attacks == null ||
+                index < 0 ||
+                index >= attacks.Length ||
+                attacks[index] == null)
+            {
+                Debug.LogError(
+                    "[AcheronMod] Invalid final attack data."
+                );
+                return;
+            }
+
+            var original = attacks[index];
+
+            // Clone the attack array and its final attack data.
+            var clonedAttacks =
+                (NewWeaponFireData[])attacks.Clone();
+
+            finalAttackData = Object.Instantiate(original);
+
+            finalAttackData.name =
+                "Weapon_Katana_Acheron_FinalAttack";
+
+            finalAttackData.damageElementalType =
+                EDamageElementalType.Chaos;
+
+            finalAttackData.relatedStatFormula =
+                FinalAttackFormula;
+
+            finalAttackData.useElementalTypeFromRelatedStatFormula =
+                true;
+
+            finalAttackData.chaosDamageColor =
+                new Color(0.85f, 0.12f, 0.25f, 1f);
+
+            clonedAttacks[index] = finalAttackData;
+            katana.basicComboAttacks = clonedAttacks;
+
+            Debug.Log(
+                $"[AcheronMod][FinalAttack] Index: {index} | " +
+                $"Element: {finalAttackData.damageElementalType} | " +
+                $"Formula: {finalAttackData.relatedStatFormula} | " +
+                $"Multiplier: {finalAttackData.damageMultiplier}"
+            );
+
+            Debug.Log(
+                $"[AcheronMod][FinalAttack] Shared data: " +
+                $"{original == finalAttackData}"
+            );
         }
     }
 }

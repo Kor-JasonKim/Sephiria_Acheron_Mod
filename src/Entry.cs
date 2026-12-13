@@ -26,6 +26,9 @@ namespace SephiriaAcheronMod
             HorayModAPI.OnAllDatabasesReady +=
                 WeaponInspector.InspectWeaponSettings;
 
+            HorayModAPI.OnPlayerAvatarSpawnedServerside +=
+                WeaponInspector.AttachDamageProbe;
+
             Debug.Log("[AcheronMod] Mod loaded.");
         }
 
@@ -48,6 +51,11 @@ namespace SephiriaAcheronMod
 
             HorayModAPI.OnAllDatabasesReady -=
                 WeaponInspector.InspectWeaponSettings;
+
+            HorayModAPI.OnPlayerAvatarSpawnedServerside -=
+                WeaponInspector.AttachDamageProbe;
+
+            WeaponInspector.DetachDamageProbe();
 
             AcheronPrefab.Cleanup();
 
