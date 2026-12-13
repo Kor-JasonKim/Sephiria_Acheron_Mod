@@ -119,6 +119,92 @@ namespace SephiriaAcheronMod.Diagnostics
                 );
             }
         }
+
+        public static void InspectWeaponSettings()
+        {
+            int[] weaponIds = { 400, 404, 405, 425, 984040 };
+
+            Debug.Log("[AcheronMod] ===== Weapon Settings =====");
+
+            foreach (int id in weaponIds)
+            {
+                var weapon = WeaponDatabase.FindWeaponById(id);
+
+                if (weapon == null || weapon.mainWeaponPrefab == null)
+                    continue;
+
+                var katana = weapon.mainWeaponPrefab
+                    .GetComponent<WeaponSimple_Katana>();
+
+                if (katana == null)
+                    continue;
+
+                Debug.Log(
+                    $"[AcheronMod][Settings] ID: {id} | " +
+                    $"Name: {weapon.name}"
+                );
+
+                Debug.Log(
+                    $"[AcheronMod][Katana] " +
+                    $"SheathAction: {katana.sheathActionType} | " +
+                    $"FinalComboIdx: {katana.finalComboIdx}"
+                );
+
+                foreach (var addon in katana.addons)
+                {
+                    if (addon == null)
+                        continue;
+
+                    Debug.Log(
+                        $"[AcheronMod][Addon] " +
+                        $"{addon.GetType().Name}"
+                    );
+
+                    if (addon is WeaponAddonCommon_StatusUnsafe statusAddon)
+                    {
+                        foreach (var stat in statusAddon.status)
+                        {
+                            Debug.Log(
+                                $"[AcheronMod][Stat] " +
+                                $"{stat.statId} = {stat.value}"
+                            );
+                        }
+                    }
+                }
+
+                InspectFireData("Basic", katana.basicComboAttacks);
+                InspectFireData("Dash", katana.dashAttacks);
+                InspectFireData("Special", katana.specialAttacks);
+            }
+
+            Debug.Log("[AcheronMod] ===== Settings Complete =====");
+        }
+
+        private static void InspectFireData(
+            string label, NewWeaponFireData[] attacks)
+        {
+            if (attacks == null)
+                return;
+
+            for (int i = 0; i < attacks.Length; i++)
+            {
+                var attack = attacks[i];
+
+                if (attack == null)
+                    continue;
+
+                Debug.Log(
+                    $"[AcheronMod][FireData] {label}[{i}] | " +
+                    $"Name: {attack.name} | " +
+                    $"Type: {attack.GetType().Name} | " +
+                    $"Element: {attack.damageElementalType} | " +
+                    $"Formula: {attack.relatedStatFormula} | " +
+                    $"UseFormulaElement: " +
+                    $"{attack.useElementalTypeFromRelatedStatFormula} | " +
+                    $"Multiplier: {attack.damageMultiplier}"
+                );
+            }
+        }
     }
 }
 

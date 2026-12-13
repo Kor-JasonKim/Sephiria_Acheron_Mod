@@ -8,34 +8,48 @@ namespace SephiriaAcheronMod
     {
         protected override void OnModLoaded()
         {
+            HorayModAPI.OnLocalizationReady +=
+                WeaponRegistry.RegisterLocalization;
+
+            HorayModAPI.OnLoadWeaponDatabase +=
+                WeaponRegistry.RegisterWeapon;
+
+            HorayModAPI.OnAllDatabasesReady +=
+                AcheronPrefab.Initialize;
+
+            HorayModAPI.OnAllDatabasesReady +=
+                WeaponRegistry.VerifyRegistration;
+
+            HorayModAPI.OnAllDatabasesReady +=
+                WeaponInspector.InspectKatanaWeapons;
+
+            HorayModAPI.OnAllDatabasesReady +=
+                WeaponInspector.InspectWeaponSettings;
+
             Debug.Log("[AcheronMod] Mod loaded.");
-
-            HorayModAPI.OnLocalizationReady
-                += WeaponRegistry.RegisterLocalization;
-
-            HorayModAPI.OnLoadWeaponDatabase
-                += WeaponRegistry.RegisterWeapon;
-
-            HorayModAPI.OnAllDatabasesReady
-                += WeaponRegistry.VerifyRegistration;
-
-            HorayModAPI.OnAllDatabasesReady
-                += WeaponInspector.InspectKatanaWeapons;
         }
 
         protected override void OnModUnloaded()
         {
-            HorayModAPI.OnLocalizationReady
-                -= WeaponRegistry.RegisterLocalization;
+            HorayModAPI.OnLocalizationReady -=
+                WeaponRegistry.RegisterLocalization;
 
-            HorayModAPI.OnLoadWeaponDatabase
-                -= WeaponRegistry.RegisterWeapon;
+            HorayModAPI.OnLoadWeaponDatabase -=
+                WeaponRegistry.RegisterWeapon;
 
-            HorayModAPI.OnAllDatabasesReady
-                -= WeaponRegistry.VerifyRegistration;
+            HorayModAPI.OnAllDatabasesReady -=
+                AcheronPrefab.Initialize;
 
-            HorayModAPI.OnAllDatabasesReady
-                -= WeaponInspector.InspectKatanaWeapons;
+            HorayModAPI.OnAllDatabasesReady -=
+                WeaponRegistry.VerifyRegistration;
+
+            HorayModAPI.OnAllDatabasesReady -=
+                WeaponInspector.InspectKatanaWeapons;
+
+            HorayModAPI.OnAllDatabasesReady -=
+                WeaponInspector.InspectWeaponSettings;
+
+            AcheronPrefab.Cleanup();
 
             Debug.Log("[AcheronMod] Mod unloaded.");
         }
