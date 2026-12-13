@@ -1,0 +1,25 @@
+{
+  "info": {
+    "title": "Acheron Weapon Mod",
+    "description": "A custom Katana upgrade inspired by Acheron."
+  },
+  "mod": {
+    "schemaVersion": 1,
+    "modId": "kor-jasonkim.acheron-weapon",
+    "version": "0.0.1",
+    "author": "Kor-JasonKim",
+    "multiplayer": {
+      "installation": "everyone"
+    },
+    "modules": [
+      {
+        "type": "dll",
+        "path": "bin/SephiriaAcheronMod.dll",
+        "entryClass": "SephiriaAcheronMod.Entry"
+      }
+    ]
+  },
+  "tags": [
+    "Weapon"
+  ]
+}
