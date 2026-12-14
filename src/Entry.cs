@@ -4,6 +4,7 @@ using SephiriaAcheronMod.Diagnostics;
 using SephiriaAcheronMod.Combat;
 using SephiriaAcheronMod.Combat.Debuffs;
 using SephiriaAcheronMod.Patches;
+using SephiriaAcheronMod.Visuals;
 
 namespace SephiriaAcheronMod
 {
@@ -21,6 +22,9 @@ namespace SephiriaAcheronMod
 
             HorayModAPI.OnAllDatabasesReady +=
                 AcheronPrefab.Initialize;
+
+            HorayModAPI.OnAllDatabasesReady +=
+                AcheronSpritePrototype.Initialize;
 
             HorayModAPI.OnAllDatabasesReady +=
                 AzusakaSystem.Initialize;
@@ -56,6 +60,9 @@ namespace SephiriaAcheronMod
 
             DebuffSourcePatch.Install();
 
+            HorayModAPI.OnAllDatabasesReady +=
+                SpriteInspector.InspectKatanaSprites;
+
             Debug.Log("[AcheronMod] Mod loaded.");
         }
 
@@ -71,6 +78,9 @@ namespace SephiriaAcheronMod
 
             HorayModAPI.OnAllDatabasesReady -=
                 AcheronPrefab.Initialize;
+
+            HorayModAPI.OnAllDatabasesReady -=
+                AcheronSpritePrototype.Initialize;
 
             HorayModAPI.OnAllDatabasesReady -=
                 AzusakaSystem.Initialize;
@@ -112,9 +122,14 @@ namespace SephiriaAcheronMod
 
             AcheronPrefab.Cleanup();
 
+            AcheronSpritePrototype.Cleanup();
+
             AcheronInputPatch.Cleanup();
 
             DebuffSourcePatch.Cleanup();
+
+            HorayModAPI.OnAllDatabasesReady -=
+                SpriteInspector.InspectKatanaSprites;
 
             Debug.Log("[AcheronMod] Mod unloaded.");
         }
