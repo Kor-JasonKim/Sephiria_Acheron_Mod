@@ -3,6 +3,7 @@ using Mirror;
 using SephiriaAcheronMod.Weapons;
 using SephiriaAcheronMod.Combat;
 using SephiriaAcheronMod.Patches;
+using SephiriaAcheronMod.Visuals;
 
 namespace SephiriaAcheronMod.Combat.Debuffs
 {
@@ -42,6 +43,9 @@ namespace SephiriaAcheronMod.Combat.Debuffs
 
             debuff.renewDurationOnStacked = false;
 
+            // Assign custom Azusaka stack UI.
+            AzusakaVisualSystem.AssignTo(debuff);
+
             if (!HorayModAPI.RegisterNetworkPrefab(
                 prefab, PrefabKey))
             {
@@ -62,7 +66,7 @@ namespace SephiriaAcheronMod.Combat.Debuffs
         }
 
         public static CharacterDebuff ConvertDebuff(
-    CharacterDebuff original, UnitAvatar caster)
+            CharacterDebuff original, UnitAvatar caster)
         {
             if (!NetworkServer.active)
                 return original;
@@ -98,7 +102,7 @@ namespace SephiriaAcheronMod.Combat.Debuffs
             string rewardSourceId =
                 DebuffSourcePatch.GetRewardSourceId(
                     caster, original.ID
-            );
+                );
 
             DreamFragmentSystem.RecordDebuffConversion(
                 caster, rewardSourceId

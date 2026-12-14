@@ -20,7 +20,8 @@ $requiredAssets = @(
     "sprites\acheron_flash.png",
     "hud\dream_fragment_normal.png",
     "hud\dream_fragment_ready.png",
-    "hud\dream_fragment_flash.png"
+    "hud\dream_fragment_flash.png",
+    "hud\azusaka_mark.png"
 )
 
 Write-Host ""
