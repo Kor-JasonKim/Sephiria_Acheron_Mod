@@ -12,25 +12,39 @@ namespace SephiriaAcheronMod
     {
         protected override void OnModLoaded()
         {
+            // Harmony patches
             AcheronInputPatch.Install();
+            DebuffSourcePatch.Install();
 
+            // Asset paths
+            AcheronSpriteSystem.Configure(Context.PackageRoot);
+            AcheronHUDSystem.Configure(Context.PackageRoot);
+
+            // Localization
             HorayModAPI.OnLocalizationReady +=
                 WeaponRegistry.RegisterLocalization;
 
+            HorayModAPI.OnLocalizationReady +=
+                AcheronHUDSystem.RegisterLocalization;
+
+            // Weapon registration
             HorayModAPI.OnLoadWeaponDatabase +=
                 WeaponRegistry.RegisterWeapon;
 
+            // System initialization
             HorayModAPI.OnAllDatabasesReady +=
                 AcheronPrefab.Initialize;
-
-            AcheronSpriteSystem.Configure(Context.PackageRoot);
 
             HorayModAPI.OnAllDatabasesReady +=
                 AcheronSpriteSystem.Initialize;
 
             HorayModAPI.OnAllDatabasesReady +=
+                AcheronHUDSystem.Initialize;
+
+            HorayModAPI.OnAllDatabasesReady +=
                 AzusakaSystem.Initialize;
 
+            // Diagnostics
             HorayModAPI.OnAllDatabasesReady +=
                 WeaponRegistry.VerifyRegistration;
 
@@ -40,44 +54,52 @@ namespace SephiriaAcheronMod
             HorayModAPI.OnAllDatabasesReady +=
                 WeaponInspector.InspectWeaponSettings;
 
+            HorayModAPI.OnAllDatabasesReady +=
+                SpriteInspector.InspectKatanaSprites;
+
+            // Player events
             HorayModAPI.OnPlayerAvatarSpawnedServerside +=
                 WeaponInspector.AttachDamageProbe;
 
             HorayModAPI.OnPlayerAvatarSpawnedServerside +=
                 DreamFragmentSystem.Attach;
 
+            // Unit events
             HorayModAPI.OnUnitSpawnedServerside +=
                 DebugTrainingTools.OnUnitSpawned;
 
             HorayModAPI.OnUnitDespawnedServerside +=
                 DreamFragmentSystem.Detach;
 
+            // Session events
             HorayModAPI.OnStartSessionServerside +=
                 DreamFragmentSystem.ResetSession;
 
+            // Debuff conversion
             HorayModAPI.OnGetDebuff +=
                 AzusakaSystem.ConvertDebuff;
-
-            AcheronInputPatch.Install();
-
-            DebuffSourcePatch.Install();
-
-            HorayModAPI.OnAllDatabasesReady +=
-                SpriteInspector.InspectKatanaSprites;
 
             Debug.Log("[AcheronMod] Mod loaded.");
         }
 
         protected override void OnModUnloaded()
         {
+            // Harmony patches
             AcheronInputPatch.Cleanup();
+            DebuffSourcePatch.Cleanup();
 
+            // Localization
             HorayModAPI.OnLocalizationReady -=
                 WeaponRegistry.RegisterLocalization;
 
+            HorayModAPI.OnLocalizationReady -=
+                AcheronHUDSystem.RegisterLocalization;
+
+            // Weapon registration
             HorayModAPI.OnLoadWeaponDatabase -=
                 WeaponRegistry.RegisterWeapon;
 
+            // System initialization
             HorayModAPI.OnAllDatabasesReady -=
                 AcheronPrefab.Initialize;
 
@@ -85,8 +107,12 @@ namespace SephiriaAcheronMod
                 AcheronSpriteSystem.Initialize;
 
             HorayModAPI.OnAllDatabasesReady -=
+                AcheronHUDSystem.Initialize;
+
+            HorayModAPI.OnAllDatabasesReady -=
                 AzusakaSystem.Initialize;
 
+            // Diagnostics
             HorayModAPI.OnAllDatabasesReady -=
                 WeaponRegistry.VerifyRegistration;
 
@@ -96,42 +122,43 @@ namespace SephiriaAcheronMod
             HorayModAPI.OnAllDatabasesReady -=
                 WeaponInspector.InspectWeaponSettings;
 
+            HorayModAPI.OnAllDatabasesReady -=
+                SpriteInspector.InspectKatanaSprites;
+
+            // Player events
             HorayModAPI.OnPlayerAvatarSpawnedServerside -=
                 WeaponInspector.AttachDamageProbe;
 
             HorayModAPI.OnPlayerAvatarSpawnedServerside -=
                 DreamFragmentSystem.Attach;
 
+            // Unit events
             HorayModAPI.OnUnitSpawnedServerside -=
                 DebugTrainingTools.OnUnitSpawned;
 
             HorayModAPI.OnUnitDespawnedServerside -=
                 DreamFragmentSystem.Detach;
 
+            // Session events
             HorayModAPI.OnStartSessionServerside -=
                 DreamFragmentSystem.ResetSession;
 
+            // Debuff conversion
             HorayModAPI.OnGetDebuff -=
                 AzusakaSystem.ConvertDebuff;
 
+            // Cleanup
             WeaponInspector.DetachDamageProbe();
 
             DreamFragmentSystem.Cleanup();
+            AcheronHUDSystem.Cleanup();
 
             AzusakaSystem.Cleanup();
 
             DebugTrainingTools.Cleanup();
 
-            AcheronPrefab.Cleanup();
-
             AcheronSpriteSystem.Cleanup();
-
-            AcheronInputPatch.Cleanup();
-
-            DebuffSourcePatch.Cleanup();
-
-            HorayModAPI.OnAllDatabasesReady -=
-                SpriteInspector.InspectKatanaSprites;
+            AcheronPrefab.Cleanup();
 
             Debug.Log("[AcheronMod] Mod unloaded.");
         }

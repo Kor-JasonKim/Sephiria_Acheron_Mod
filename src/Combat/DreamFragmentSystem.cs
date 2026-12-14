@@ -112,7 +112,7 @@ namespace SephiriaAcheronMod.Combat
         private sealed class PlayerState
         {
             private const string HudEntityId =
-                "KATANAELECTRICCHARGE";
+                "ACHERON_DREAMFRAGMENT";
 
             private const string HudInstanceId =
                 "AcheronDreamFragment";
