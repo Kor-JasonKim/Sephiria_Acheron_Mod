@@ -2,6 +2,7 @@ using UnityEngine;
 using SephiriaAcheronMod.Weapons;
 using SephiriaAcheronMod.Diagnostics;
 using SephiriaAcheronMod.Combat;
+using SephiriaAcheronMod.Combat.Debuffs;
 
 namespace SephiriaAcheronMod
 {
@@ -17,6 +18,9 @@ namespace SephiriaAcheronMod
 
             HorayModAPI.OnAllDatabasesReady +=
                 AcheronPrefab.Initialize;
+
+            HorayModAPI.OnAllDatabasesReady +=
+                AzusakaSystem.Initialize;
 
             HorayModAPI.OnAllDatabasesReady +=
                 WeaponRegistry.VerifyRegistration;
@@ -39,6 +43,9 @@ namespace SephiriaAcheronMod
             HorayModAPI.OnStartSessionServerside +=
                 DreamFragmentSystem.ResetSession;
 
+            HorayModAPI.OnGetDebuff +=
+                AzusakaSystem.ConvertDebuff;
+
             Debug.Log("[AcheronMod] Mod loaded.");
         }
 
@@ -54,6 +61,9 @@ namespace SephiriaAcheronMod
                 AcheronPrefab.Initialize;
 
             HorayModAPI.OnAllDatabasesReady -=
+                AzusakaSystem.Initialize;
+
+            HorayModAPI.OnAllDatabasesReady -=
                 WeaponRegistry.VerifyRegistration;
 
             HorayModAPI.OnAllDatabasesReady -=
@@ -65,8 +75,6 @@ namespace SephiriaAcheronMod
             HorayModAPI.OnPlayerAvatarSpawnedServerside -=
                 WeaponInspector.AttachDamageProbe;
 
-            WeaponInspector.DetachDamageProbe();
-
             HorayModAPI.OnPlayerAvatarSpawnedServerside -=
                 DreamFragmentSystem.Attach;
 
@@ -76,7 +84,14 @@ namespace SephiriaAcheronMod
             HorayModAPI.OnStartSessionServerside -=
                 DreamFragmentSystem.ResetSession;
 
+            HorayModAPI.OnGetDebuff -=
+                AzusakaSystem.ConvertDebuff;
+
+            WeaponInspector.DetachDamageProbe();
+
             DreamFragmentSystem.Cleanup();
+
+            AzusakaSystem.Cleanup();
 
             AcheronPrefab.Cleanup();
 
