@@ -2,12 +2,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using Mirror;
 using SephiriaAcheronMod.Weapons;
+using SephiriaAcheronMod.Combat.Debuffs;
 
 namespace SephiriaAcheronMod.Combat
 {
     public static class DreamFragmentSystem
     {
         public const int MaxFragments = 9;
+
+        public const float DebuffFragmentCooldown = 1f;
 
         private static readonly Dictionary<PlayerAvatar, PlayerState>
             states = new Dictionary<PlayerAvatar, PlayerState>();
@@ -54,6 +57,19 @@ namespace SephiriaAcheronMod.Combat
             }
         }
 
+        public static void RecordDebuffConversion(
+            UnitAvatar caster, string originalId)
+        {
+            if (!(caster is PlayerAvatar player) ||
+                player == null)
+                return;
+
+            if (states.TryGetValue(player, out var state))
+            {
+                state.RecordDebuffConversion(originalId);
+            }
+        }
+
         public static void Cleanup()
         {
             foreach (var state in states.Values)
@@ -82,6 +98,13 @@ namespace SephiriaAcheronMod.Combat
             private bool active;
             private bool hudCreated;
 
+            // Additional fragment cooldown.
+            private float nextDebuffFragmentTime;
+
+            // Temporary information about a converted debuff.
+            private string pendingDebuffId;
+            private int pendingDebuffFrame = -1;
+
             public PlayerState(
                 PlayerAvatar player,
                 WeaponControllerSimple controller)
@@ -97,6 +120,9 @@ namespace SephiriaAcheronMod.Combat
                 controller.OnWeaponEquippeedServerside +=
                     OnWeaponEquipped;
 
+                player.OnAddedDebuffOnTarget +=
+                    OnDebuffApplied;
+
                 OnWeaponEquipped(controller.currentWeapon);
             }
 
@@ -108,6 +134,12 @@ namespace SephiriaAcheronMod.Combat
                 {
                     controller.OnWeaponEquippeedServerside -=
                         OnWeaponEquipped;
+                }
+
+                if (player != null)
+                {
+                    player.OnAddedDebuffOnTarget -=
+                        OnDebuffApplied;
                 }
 
                 if (equippedWeapon != null)
@@ -126,7 +158,20 @@ namespace SephiriaAcheronMod.Combat
                 fragments = 0;
                 generation++;
 
+                nextDebuffFragmentTime = 0f;
+
+                ClearPendingDebuff();
                 RemoveFragmentHUD();
+            }
+
+            private bool IsAcheronEquipped()
+            {
+                return active &&
+                    player != null &&
+                    !player.IsDead &&
+                    equippedWeapon != null &&
+                    controller != null &&
+                    controller.currentWeapon == equippedWeapon;
             }
 
             private void OnWeaponEquipped(WeaponSimple weapon)
@@ -161,7 +206,7 @@ namespace SephiriaAcheronMod.Combat
             private void OnBasicAttackCreated(
                 int index, ProjectileBase projectile)
             {
-                if (!active || equippedWeapon == null)
+                if (!IsAcheronEquipped())
                     return;
 
                 if (index != equippedWeapon.finalComboIdx)
@@ -173,7 +218,6 @@ namespace SephiriaAcheronMod.Combat
                 if (melee.owner != player)
                     return;
 
-                // Prevent multiple rewards from the same attack.
                 bool rewarded = false;
                 int attackGeneration = generation;
 
@@ -185,9 +229,7 @@ namespace SephiriaAcheronMod.Combat
                     if (attackGeneration != generation)
                         return;
 
-                    if (equippedWeapon == null ||
-                        controller == null ||
-                        controller.currentWeapon != equippedWeapon)
+                    if (!IsAcheronEquipped())
                         return;
 
                     if (!(target is UnitAvatar victim) ||
@@ -199,11 +241,86 @@ namespace SephiriaAcheronMod.Combat
 
                     rewarded = true;
 
-                    GainFragment();
+                    GainFragment("FinalAttack");
                 });
             }
 
-            private void GainFragment()
+            public void RecordDebuffConversion(string originalId)
+            {
+                ClearPendingDebuff();
+
+                if (!IsAcheronEquipped())
+                    return;
+
+                // Plasma is excluded until its original
+                // elemental debuff can be identified.
+                if (originalId != "BURN" &&
+                    originalId != "FROSTBITE")
+                    return;
+
+                pendingDebuffId = originalId;
+                pendingDebuffFrame = Time.frameCount;
+            }
+
+            private void ClearPendingDebuff()
+            {
+                pendingDebuffId = null;
+                pendingDebuffFrame = -1;
+            }
+
+            private void OnDebuffApplied(
+                CharacterDebuff debuff, string id)
+            {
+                string originalId = pendingDebuffId;
+
+                int conversionFrame = pendingDebuffFrame;
+
+                // Consume the recorded conversion only once.
+                ClearPendingDebuff();
+
+                if (originalId == null ||
+                    conversionFrame != Time.frameCount)
+                    return;
+
+                if (!NetworkServer.active ||
+                    !IsAcheronEquipped())
+                    return;
+
+                if (!(debuff is AzusakaDebuff azusaka) ||
+                    azusaka == null)
+                    return;
+
+                if (id != AzusakaDebuff.DebuffId)
+                    return;
+
+                if (azusaka.NetworkAttacker != player ||
+                    azusaka.NetworkTarget == null ||
+                    azusaka.IsEndBuff ||
+                    azusaka.CurrentStack <= 0 ||
+                    azusaka.BuffTimerRatio >= 1f)
+                    return;
+
+                if (fragments >= MaxFragments)
+                    return;
+
+                // Shared cooldown for all eligible debuffs.
+                if (Time.time < nextDebuffFragmentTime)
+                {
+                    Debug.Log(
+                        $"[AcheronMod][Dream] " +
+                        $"Debuff reward on cooldown: {originalId}"
+                    );
+
+                    return;
+                }
+
+                nextDebuffFragmentTime =
+                    Time.time + DebuffFragmentCooldown;
+
+                GainFragment($"Debuff:{originalId}");
+            }
+
+            private void GainFragment(string source)
             {
                 if (fragments >= MaxFragments)
                     return;
@@ -214,7 +331,8 @@ namespace SephiriaAcheronMod.Combat
 
                 Debug.Log(
                     $"[AcheronMod][Dream] " +
-                    $"Fragment gained: {fragments}/{MaxFragments}"
+                    $"Fragment gained: {fragments}/{MaxFragments} | " +
+                    $"Source: {source}"
                 );
 
                 if (fragments == MaxFragments)
@@ -231,7 +349,6 @@ namespace SephiriaAcheronMod.Combat
                     !NetworkServer.active)
                     return;
 
-                // Create the HUD when the first fragment is gained.
                 if (!hudCreated)
                 {
                     player.CreateEffectHUD(

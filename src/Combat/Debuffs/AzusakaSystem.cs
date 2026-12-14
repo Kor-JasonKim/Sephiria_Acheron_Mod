@@ -1,6 +1,7 @@
 using UnityEngine;
 using Mirror;
 using SephiriaAcheronMod.Weapons;
+using SephiriaAcheronMod.Combat;
 
 namespace SephiriaAcheronMod.Combat.Debuffs
 {
@@ -60,10 +61,15 @@ namespace SephiriaAcheronMod.Combat.Debuffs
         }
 
         public static CharacterDebuff ConvertDebuff(
-            CharacterDebuff original, UnitAvatar caster)
+    CharacterDebuff original, UnitAvatar caster)
         {
             if (!NetworkServer.active)
                 return original;
+
+            // Clear any previous conversion information.
+            DreamFragmentSystem.RecordDebuffConversion(
+                caster, null
+            );
 
             if (original == null ||
                 caster == null ||
@@ -73,11 +79,9 @@ namespace SephiriaAcheronMod.Combat.Debuffs
             if (!IsAcheronEquipped(caster))
                 return original;
 
-            // Prevent conversion of Azusaka itself.
             if (original.ID == AzusakaDebuff.DebuffId)
                 return original;
 
-            // Convert elemental debuffs into Azusaka.
             switch (original.ID)
             {
                 case "BURN":
@@ -89,6 +93,10 @@ namespace SephiriaAcheronMod.Combat.Debuffs
                 default:
                     return original;
             }
+
+            DreamFragmentSystem.RecordDebuffConversion(
+                caster, original.ID
+            );
 
             Debug.Log(
                 $"[AcheronMod][Azusaka] " +
