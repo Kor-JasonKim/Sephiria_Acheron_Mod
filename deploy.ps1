@@ -4,39 +4,174 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$projectDir = $PSScriptRoot
-$projectFile = Join-Path $projectDir "src\SephiriaAcheronMod.csproj"
-$buildDir = Join-Path $projectDir "src\bin\Debug\netstandard2.1"
-$packageDir = Join-Path $projectDir "package"
+# ========================================
+# Project paths
+# ========================================
 
-$modDir = Join-Path $GameDir "WorkshopLocal\acheron-weapon"
-$modBinDir = Join-Path $modDir "bin"
+$projectRoot = $PSScriptRoot
 
-# Check game directory
-if (-not (Test-Path "$GameDir\Sephiria_Data\Managed\Assembly-CSharp.dll")) {
-    throw "Invalid Sephiria installation path."
+$projectFile = Join-Path $projectRoot `
+    "src\SephiriaAcheronMod.csproj"
+
+$buildOutput = Join-Path $projectRoot `
+    "src\bin\Debug\netstandard2.1\SephiriaAcheronMod.dll"
+
+$metadataSource = Join-Path $projectRoot `
+    "package\metadata.json"
+
+$spriteSource = Join-Path $projectRoot `
+    "package\assets\sprites"
+
+# ========================================
+# Deployment paths
+# ========================================
+
+$modDir = Join-Path $GameDir `
+    "WorkshopLocal\acheron-weapon"
+
+$binDir = Join-Path $modDir "bin"
+
+$spriteDestination = Join-Path $modDir `
+    "assets\sprites"
+
+# ========================================
+# Required sprite files
+# ========================================
+
+$requiredSprites = @(
+    "acheron_icon.png",
+    "acheron_combined.png",
+    "acheron_blade.png",
+    "acheron_scabbard.png",
+    "acheron_flash.png"
+)
+
+# ========================================
+# Validate paths
+# ========================================
+
+Write-Host ""
+Write-Host "[INFO] Validating project files..." `
+    -ForegroundColor Cyan
+
+if (-not (Test-Path $GameDir -PathType Container)) {
+    throw "Game directory not found: $GameDir"
 }
 
-# Build DLL
-Write-Host "[1/3] Building mod..." -ForegroundColor Cyan
+if (-not (Test-Path $projectFile -PathType Leaf)) {
+    throw "Project file not found: $projectFile"
+}
 
-dotnet build $projectFile -c Debug "-p:GameDir=$GameDir"
+if (-not (Test-Path $metadataSource -PathType Leaf)) {
+    throw "Metadata file not found: $metadataSource"
+}
+
+if (-not (Test-Path $spriteSource -PathType Container)) {
+    throw "Sprite directory not found: $spriteSource"
+}
+
+foreach ($sprite in $requiredSprites) {
+    $spritePath = Join-Path $spriteSource $sprite
+
+    if (-not (Test-Path $spritePath -PathType Leaf)) {
+        throw "Required sprite not found: $spritePath"
+    }
+
+    Write-Host "[OK] $sprite" -ForegroundColor Green
+}
+
+# ========================================
+# Build mod
+# ========================================
+
+Write-Host ""
+Write-Host "[INFO] Building Acheron Mod..." `
+    -ForegroundColor Cyan
+
+dotnet build $projectFile `
+    -c Debug `
+    "-p:GameDir=$GameDir"
 
 if ($LASTEXITCODE -ne 0) {
     throw "Build failed. Deployment cancelled."
 }
 
-# Create destination directory
-Write-Host "[2/3] Preparing mod directory..." -ForegroundColor Cyan
+if (-not (Test-Path $buildOutput -PathType Leaf)) {
+    throw "Build output not found: $buildOutput"
+}
 
-New-Item -ItemType Directory -Force $modBinDir | Out-Null
+Write-Host "[SUCCESS] Build completed." `
+    -ForegroundColor Green
 
-# Copy mod files
-Write-Host "[3/3] Deploying mod files..." -ForegroundColor Cyan
-
-Copy-Item "$buildDir\SephiriaAcheronMod.dll" "$modBinDir\" -Force
-Copy-Item "$packageDir\metadata.json" "$modDir\" -Force
+# ========================================
+# Create deployment directories
+# ========================================
 
 Write-Host ""
-Write-Host "[SUCCESS] Acheron Mod deployed." -ForegroundColor Green
+Write-Host "[INFO] Preparing deployment directories..." `
+    -ForegroundColor Cyan
+
+New-Item -ItemType Directory `
+    -Path $modDir -Force | Out-Null
+
+New-Item -ItemType Directory `
+    -Path $binDir -Force | Out-Null
+
+New-Item -ItemType Directory `
+    -Path $spriteDestination -Force | Out-Null
+
+# ========================================
+# Deploy DLL
+# ========================================
+
+Copy-Item -Path $buildOutput `
+    -Destination $binDir `
+    -Force
+
+Write-Host "[SUCCESS] Mod DLL deployed." `
+    -ForegroundColor Green
+
+# ========================================
+# Deploy metadata
+# ========================================
+
+Copy-Item -Path $metadataSource `
+    -Destination $modDir `
+    -Force
+
+Write-Host "[SUCCESS] Metadata deployed." `
+    -ForegroundColor Green
+
+# ========================================
+# Deploy sprite assets
+# ========================================
+
+Write-Host ""
+Write-Host "[INFO] Deploying sprite assets..." `
+    -ForegroundColor Cyan
+
+foreach ($sprite in $requiredSprites) {
+    $spritePath = Join-Path $spriteSource $sprite
+
+    Copy-Item -Path $spritePath `
+        -Destination $spriteDestination `
+        -Force
+
+    Write-Host "[OK] Deployed: $sprite" `
+        -ForegroundColor Green
+}
+
+Write-Host "[SUCCESS] Sprite assets deployed." `
+    -ForegroundColor Green
+
+# ========================================
+# Deployment completed
+# ========================================
+
+Write-Host ""
+Write-Host "========================================"
+Write-Host "[SUCCESS] Acheron Mod deployed." `
+    -ForegroundColor Green
+Write-Host "========================================"
 Write-Host "Location: $modDir"
+Write-Host ""

@@ -23,8 +23,10 @@ namespace SephiriaAcheronMod
             HorayModAPI.OnAllDatabasesReady +=
                 AcheronPrefab.Initialize;
 
+            AcheronSpriteSystem.Configure(Context.PackageRoot);
+
             HorayModAPI.OnAllDatabasesReady +=
-                AcheronSpritePrototype.Initialize;
+                AcheronSpriteSystem.Initialize;
 
             HorayModAPI.OnAllDatabasesReady +=
                 AzusakaSystem.Initialize;
@@ -80,7 +82,7 @@ namespace SephiriaAcheronMod
                 AcheronPrefab.Initialize;
 
             HorayModAPI.OnAllDatabasesReady -=
-                AcheronSpritePrototype.Initialize;
+                AcheronSpriteSystem.Initialize;
 
             HorayModAPI.OnAllDatabasesReady -=
                 AzusakaSystem.Initialize;
@@ -122,7 +124,7 @@ namespace SephiriaAcheronMod
 
             AcheronPrefab.Cleanup();
 
-            AcheronSpritePrototype.Cleanup();
+            AcheronSpriteSystem.Cleanup();
 
             AcheronInputPatch.Cleanup();
 
