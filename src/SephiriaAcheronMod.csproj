@@ -29,6 +29,11 @@
       <HintPath>$(GameDir)\Sephiria_Data\Managed\Mirror.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    
+    <Reference Include="0Harmony">
+      <HintPath>$(GameDir)\Sephiria_Data\Managed\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
 </Project>

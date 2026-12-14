@@ -2,6 +2,7 @@ using UnityEngine;
 using Mirror;
 using SephiriaAcheronMod.Weapons;
 using SephiriaAcheronMod.Combat;
+using SephiriaAcheronMod.Patches;
 
 namespace SephiriaAcheronMod.Combat.Debuffs
 {
@@ -94,8 +95,13 @@ namespace SephiriaAcheronMod.Combat.Debuffs
                     return original;
             }
 
+            string rewardSourceId =
+                DebuffSourcePatch.GetRewardSourceId(
+                    caster, original.ID
+            );
+
             DreamFragmentSystem.RecordDebuffConversion(
-                caster, original.ID
+                caster, rewardSourceId
             );
 
             Debug.Log(

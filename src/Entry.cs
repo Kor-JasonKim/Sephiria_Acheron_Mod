@@ -3,6 +3,7 @@ using SephiriaAcheronMod.Weapons;
 using SephiriaAcheronMod.Diagnostics;
 using SephiriaAcheronMod.Combat;
 using SephiriaAcheronMod.Combat.Debuffs;
+using SephiriaAcheronMod.Patches;
 
 namespace SephiriaAcheronMod
 {
@@ -10,6 +11,8 @@ namespace SephiriaAcheronMod
     {
         protected override void OnModLoaded()
         {
+            AcheronInputPatch.Install();
+
             HorayModAPI.OnLocalizationReady +=
                 WeaponRegistry.RegisterLocalization;
 
@@ -37,6 +40,9 @@ namespace SephiriaAcheronMod
             HorayModAPI.OnPlayerAvatarSpawnedServerside +=
                 DreamFragmentSystem.Attach;
 
+            HorayModAPI.OnUnitSpawnedServerside +=
+                DebugTrainingTools.OnUnitSpawned;
+
             HorayModAPI.OnUnitDespawnedServerside +=
                 DreamFragmentSystem.Detach;
 
@@ -46,14 +52,17 @@ namespace SephiriaAcheronMod
             HorayModAPI.OnGetDebuff +=
                 AzusakaSystem.ConvertDebuff;
 
-            HorayModAPI.OnUnitSpawnedServerside +=
-                DebugTrainingTools.OnUnitSpawned;
+            AcheronInputPatch.Install();
+
+            DebuffSourcePatch.Install();
 
             Debug.Log("[AcheronMod] Mod loaded.");
         }
 
         protected override void OnModUnloaded()
         {
+            AcheronInputPatch.Cleanup();
+
             HorayModAPI.OnLocalizationReady -=
                 WeaponRegistry.RegisterLocalization;
 
@@ -81,6 +90,9 @@ namespace SephiriaAcheronMod
             HorayModAPI.OnPlayerAvatarSpawnedServerside -=
                 DreamFragmentSystem.Attach;
 
+            HorayModAPI.OnUnitSpawnedServerside -=
+                DebugTrainingTools.OnUnitSpawned;
+
             HorayModAPI.OnUnitDespawnedServerside -=
                 DreamFragmentSystem.Detach;
 
@@ -90,18 +102,19 @@ namespace SephiriaAcheronMod
             HorayModAPI.OnGetDebuff -=
                 AzusakaSystem.ConvertDebuff;
 
-            HorayModAPI.OnUnitSpawnedServerside -=
-                DebugTrainingTools.OnUnitSpawned;
-
-            DebugTrainingTools.Cleanup();
-
             WeaponInspector.DetachDamageProbe();
 
             DreamFragmentSystem.Cleanup();
 
             AzusakaSystem.Cleanup();
 
+            DebugTrainingTools.Cleanup();
+
             AcheronPrefab.Cleanup();
+
+            AcheronInputPatch.Cleanup();
+
+            DebuffSourcePatch.Cleanup();
 
             Debug.Log("[AcheronMod] Mod unloaded.");
         }
