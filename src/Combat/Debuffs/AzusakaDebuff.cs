@@ -19,6 +19,13 @@ namespace SephiriaAcheronMod.Combat.Debuffs
         public override string ID => DebuffId;
 
         public override int MaxStackCount => MaxStacks;
+        public override bool CompareID(string id)
+        {
+            return base.CompareID(id)
+                || id == "BURN"
+                || id == "ELECTRIC"
+                || id == "FROSTBITE";
+        }
 
         protected override float GetBonusPercent(UnitAvatar attacker)
         {

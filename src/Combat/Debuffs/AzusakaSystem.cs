@@ -70,12 +70,25 @@ namespace SephiriaAcheronMod.Combat.Debuffs
                 azusakaDebuff == null)
                 return original;
 
-            // First test: convert Electric only.
-            if (original.ID != "ELECTRIC")
-                return original;
-
             if (!IsAcheronEquipped(caster))
                 return original;
+
+            // Prevent conversion of Azusaka itself.
+            if (original.ID == AzusakaDebuff.DebuffId)
+                return original;
+
+            // Convert elemental debuffs into Azusaka.
+            switch (original.ID)
+            {
+                case "BURN":
+                case "ELECTRIC":
+                case "FROSTBITE":
+                case "PLASMA":
+                    break;
+
+                default:
+                    return original;
+            }
 
             Debug.Log(
                 $"[AcheronMod][Azusaka] " +
