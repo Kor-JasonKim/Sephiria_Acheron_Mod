@@ -46,6 +46,9 @@ namespace SephiriaAcheronMod
             HorayModAPI.OnGetDebuff +=
                 AzusakaSystem.ConvertDebuff;
 
+            HorayModAPI.OnUnitSpawnedServerside +=
+                DebugTrainingTools.OnUnitSpawned;
+
             Debug.Log("[AcheronMod] Mod loaded.");
         }
 
@@ -86,6 +89,11 @@ namespace SephiriaAcheronMod
 
             HorayModAPI.OnGetDebuff -=
                 AzusakaSystem.ConvertDebuff;
+
+            HorayModAPI.OnUnitSpawnedServerside -=
+                DebugTrainingTools.OnUnitSpawned;
+
+            DebugTrainingTools.Cleanup();
 
             WeaponInspector.DetachDamageProbe();
 
