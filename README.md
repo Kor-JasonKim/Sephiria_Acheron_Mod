@@ -1,4 +1,4 @@
-# 망각의 강-아케론 | River of Oblivion-Acheron
+# 망각의 강 아케론 | River of Oblivion-Acheron
 
 ![Status](https://img.shields.io/badge/status-in%20development-orange)
 ![Prototype](https://img.shields.io/badge/prototype-v0.0.2-805ad5)
