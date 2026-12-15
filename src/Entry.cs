@@ -20,6 +20,7 @@ namespace SephiriaAcheronMod
             AcheronSpriteSystem.Configure(Context.PackageRoot);
             AcheronHUDSystem.Configure(Context.PackageRoot);
             AzusakaVisualSystem.Configure(Context.PackageRoot);
+            AcheronAttackFxSystem.Configure(Context.PackageRoot);
 
             // Localization
             HorayModAPI.OnLocalizationReady +=
@@ -38,6 +39,8 @@ namespace SephiriaAcheronMod
 
             HorayModAPI.OnAllDatabasesReady +=
                 AcheronSpriteSystem.Initialize;
+
+            HorayModAPI.OnAllDatabasesReady += AcheronAttackFxSystem.Initialize;
 
             HorayModAPI.OnAllDatabasesReady +=
                 AcheronHUDSystem.Initialize;
@@ -63,6 +66,9 @@ namespace SephiriaAcheronMod
 
             HorayModAPI.OnAllDatabasesReady +=
                 BuffStackInspector.Inspect;
+
+            HorayModAPI.OnAllDatabasesReady +=
+                AttackFxInspector.Inspect;
 
             // Player events
             HorayModAPI.OnPlayerAvatarSpawnedServerside +=
@@ -114,6 +120,9 @@ namespace SephiriaAcheronMod
                 AcheronSpriteSystem.Initialize;
 
             HorayModAPI.OnAllDatabasesReady -=
+                AcheronAttackFxSystem.Initialize;
+
+            HorayModAPI.OnAllDatabasesReady -=
                 AcheronHUDSystem.Initialize;
 
             HorayModAPI.OnAllDatabasesReady -=
@@ -137,6 +146,9 @@ namespace SephiriaAcheronMod
 
             HorayModAPI.OnAllDatabasesReady -=
                 BuffStackInspector.Inspect;
+
+            HorayModAPI.OnAllDatabasesReady -=
+                AttackFxInspector.Inspect;
 
             // Player events
             HorayModAPI.OnPlayerAvatarSpawnedServerside -=
@@ -171,6 +183,7 @@ namespace SephiriaAcheronMod
 
             DebugTrainingTools.Cleanup();
 
+            AcheronAttackFxSystem.Cleanup();
             AcheronSpriteSystem.Cleanup();
             AcheronPrefab.Cleanup();
 

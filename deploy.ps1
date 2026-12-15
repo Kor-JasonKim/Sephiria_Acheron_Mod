@@ -21,7 +21,25 @@ $requiredAssets = @(
     "hud\dream_fragment_normal.png",
     "hud\dream_fragment_ready.png",
     "hud\dream_fragment_flash.png",
-    "hud\azusaka_mark.png"
+    "hud\azusaka_mark.png",
+    "fx\acheron_basic1_0.png",
+    "fx\acheron_basic1_1.png",
+    "fx\acheron_basic1_2.png",
+    "fx\acheron_basic1_3.png",
+    "fx\acheron_basic1_4.png",
+    "fx\acheron_basic2_0.png",
+    "fx\acheron_basic2_1.png",
+    "fx\acheron_basic2_2.png",
+    "fx\acheron_basic2_3.png",
+    "fx\acheron_basic2_4.png",
+    "fx\acheron_basic2_5.png",
+    "fx\acheron_dash_0.png",
+    "fx\acheron_dash_1.png",
+    "fx\acheron_dash_2.png",
+    "fx\acheron_dash_3.png",
+    "fx\acheron_dash_4.png",
+    "fx\acheron_dash_5.png",
+    "fx\acheron_dash_6.png"
 )
 
 Write-Host ""

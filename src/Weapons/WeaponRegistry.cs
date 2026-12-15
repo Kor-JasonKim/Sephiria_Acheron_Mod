@@ -19,10 +19,10 @@ namespace SephiriaAcheronMod.Weapons
             "AcheronMod_Weapon_Name";
 
         public const string KoreanName =
-            "망각의 강-아케론";
+            "망각의 강 아케론";
 
         public const string EnglishName =
-            "River of Oblivion-Acheron";
+            "River of Oblivion Acheron";
 
 
         // Register weapon localization
