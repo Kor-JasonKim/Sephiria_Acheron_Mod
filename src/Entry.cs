@@ -13,6 +13,7 @@ namespace SephiriaAcheronMod
         protected override void OnModLoaded()
         {
             // Harmony patches
+            AcheronUltimateSequenceSystem.Install();
             AcheronInputPatch.Install();
             DebuffSourcePatch.Install();
             FinalComboInspector.Install();
@@ -26,6 +27,10 @@ namespace SephiriaAcheronMod
             AzusakaVisualSystem.Configure(Context.PackageRoot);
             AcheronAttackFxSystem.Configure(Context.PackageRoot);
             AcheronFinalComboFxSystem.Configure(Context.PackageRoot);
+            AcheronUltimateColorSystem.Configure(Context.PackageRoot);
+            AcheronUltimateDomainFx.Configure(Context.PackageRoot);
+            AcheronUltimateSlashFx.Configure(Context.PackageRoot);
+            AcheronUltimateFinalFx.Configure(Context.PackageRoot);
 
             // Localization
             HorayModAPI.OnLocalizationReady +=
@@ -95,6 +100,7 @@ namespace SephiriaAcheronMod
         protected override void OnModUnloaded()
         {
             // Harmony patches
+            AcheronUltimateSequenceSystem.Cleanup();
             AcheronFinalComboVisualSystem.Cleanup();
             AcheronFinalComboTimingPatch.Cleanup();
             AcheronFinalComboClipPatch.Cleanup();

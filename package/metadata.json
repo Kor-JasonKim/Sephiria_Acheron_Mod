@@ -6,7 +6,7 @@
   "mod": {
     "schemaVersion": 1,
     "modId": "kor-jasonkim.acheron-weapon",
-    "version": "0.1.6",
+    "version": "0.1.7",
     "author": "Kor-JasonKim",
     "multiplayer": {
       "installation": "everyone"

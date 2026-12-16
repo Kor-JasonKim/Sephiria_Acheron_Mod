@@ -16,162 +16,197 @@ namespace SephiriaAcheronMod.Combat
 
         public const float AzusakaDamageBonusPerStack = 0.1f;
 
-        private static readonly Color UltimateDamageColor =
-            new Color(0.85f, 0.12f, 0.25f, 1f);
-
-        public static void Execute(PlayerAvatar caster)
+        // Damage is calculated once, before the sequence freezes the world.
+        // Never retain DamageInstance objects: the game reuses them from a pool.
+        internal static AttackPlan Prepare(PlayerAvatar caster)
         {
-            if (!NetworkServer.active ||
-                caster == null ||
-                caster.IsDead ||
+            if (!NetworkServer.active || caster == null || caster.IsDead ||
                 CombatManager.Instance == null)
-                return;
+                throw new System.InvalidOperationException("Ultimate caster/session unavailable.");
 
-            Vector2 center = caster.transform.position;
-
-            long hostileLayers = caster.GetHostileFactionLayers(
-                EDamageFromType.DirectAttack
-            );
-
-            float baseDamage = CalculateBaseDamage(caster);
-
-            var targets = new List<UnitAvatar>(
-                CombatManager.Instance.AllCreatures
-            );
-
-            var processedTargets = new HashSet<UnitAvatar>();
-
-            var targetSnapshots =
-                new List<(UnitAvatar Target, int Stacks)>();
-
-            // Store successfully hit targets.
-            var hitTargets = new List<UnitAvatar>();
-
-            // ========================================
-            // Snapshot targets and Azusaka stacks
-            // ========================================
-
-            foreach (var target in targets)
+            var plan = new AttackPlan(caster);
+            Camera camera = Camera.main;
+            // Camera.main is a candidate, not a verified game-specific camera.
+            // Use the old radius if there is no usable world camera.
+            if (camera != null && camera.enabled && camera.orthographic)
             {
-                if (!IsValidTarget(
-                    caster, target, center, hostileLayers))
+                Vector3 view = camera.WorldToViewportPoint(caster.transform.position);
+                if (!IsInsideViewport(view, camera)) camera = null;
+            }
+            else camera = null;
+
+            var seen = new HashSet<UnitAvatar>();
+            foreach (var target in new List<UnitAvatar>(CombatManager.Instance.AllCreatures))
+            {
+                if (!IsValidTarget(caster, target, plan.HostileLayers) || !seen.Add(target))
                     continue;
 
-                if (!processedTargets.Add(target))
+                if (camera != null)
+                {
+                    if (!IsInsideViewport(camera.WorldToViewportPoint(target.transform.position), camera))
+                        continue;
+                }
+                else if (((Vector2)target.transform.position - plan.Center).sqrMagnitude > AttackRadius * AttackRadius)
                     continue;
 
                 int stacks = GetAzusakaStacks(caster, target);
-
-                targetSnapshots.Add((target, stacks));
+                float total = plan.BaseDamage * (1f + stacks * AzusakaDamageBonusPerStack);
+                plan.Targets.Add(new TargetSnapshot(target, stacks, total));
+                Debug.Log($"[AcheronMod][Ultimate] Snapshot | Target: {target.name} | NetID: {target.netId} | Azusaka: {stacks}/{AzusakaDebuff.MaxStacks} | Total: {total:F2}");
             }
 
-            Debug.Log(
-                $"[AcheronMod][Ultimate] Attack started | " +
-                $"Radius: {AttackRadius:F2} | " +
-                $"Base damage: {baseDamage:F2} | " +
-                $"Targets: {targetSnapshots.Count}"
-            );
+            Debug.Log($"[AcheronMod][Ultimate] Prepared | Mode: {(camera != null ? "Viewport" : "RadiusFallback")} | Camera: {(camera != null ? camera.name : "None")} | RadiusFallback: {AttackRadius:F2} | Base damage: {plan.BaseDamage:F2} | Targets: {plan.Targets.Count}");
+            return plan;
+        }
 
-            // ========================================
-            // Apply ultimate damage
-            // ========================================
+        private static bool IsInsideViewport(Vector3 view, Camera camera)
+        {
+            return view.z >= camera.nearClipPlane && view.z <= camera.farClipPlane &&
+                view.x >= 0f && view.x <= 1f && view.y >= 0f && view.y <= 1f;
+        }
 
-            foreach (var snapshot in targetSnapshots)
+        internal sealed class TargetSnapshot
+        {
+            internal readonly UnitAvatar Target;
+            internal readonly int Stacks;
+            internal readonly float Total;
+            internal bool Hit;
+            internal bool OwnHitInvincibility;
+
+            internal TargetSnapshot(UnitAvatar target, int stacks, float total)
             {
-                if (caster == null || caster.IsDead)
-                    break;
-
-                var target = snapshot.Target;
-
-                if (!IsValidTarget(
-                    caster, target, center, hostileLayers))
-                    continue;
-
-                int azusakaStacks = snapshot.Stacks;
-
-                float azusakaMultiplier =
-                    1f + azusakaStacks *
-                    AzusakaDamageBonusPerStack;
-
-                float targetDamage =
-                    baseDamage * azusakaMultiplier;
-
-                Vector2 direction =
-                    (Vector2)target.transform.position - center;
-
-                var damage = DamageInstance.GetDamage(
-                    caster,
-                    DamageId,
-                    target.transform.position,
-                    hostileLayers,
-                    targetDamage,
-                    EDamageType.Slice,
-                    EDamageFromType.DirectAttack,
-                    direction.normalized,
-                    1,
-                    0f
-                );
-
-                damage.elementalType =
-                    EDamageElementalType.Chaos;
-
-                damage.SetCustomColor(
-                    true,
-                    UltimateDamageColor
-                );
-
-                string targetName = target.name;
-                uint targetId = target.netId;
-
-                var result = target.ApplyDamage(damage);
-
-                if (result == EApplyDamageResult.Success)
-                {
-                    hitTargets.Add(target);
-
-                    Debug.Log(
-                        $"[AcheronMod][Ultimate] Hit | " +
-                        $"Target: {targetName} | " +
-                        $"NetID: {targetId} | " +
-                        $"Element: Chaos | " +
-                        $"Azusaka: {azusakaStacks}/" +
-                        $"{AzusakaDebuff.MaxStacks} | " +
-                        $"Multiplier: x{azusakaMultiplier:F2} | " +
-                        $"Base damage: {baseDamage:F2} | " +
-                        $"Amplified damage: {targetDamage:F2}"
-                    );
-                }
-                else
-                {
-                    Debug.Log(
-                        $"[AcheronMod][Ultimate] Hit failed | " +
-                        $"Target: {targetName} | " +
-                        $"Result: {result}"
-                    );
-                }
+                Target = target;
+                Stacks = stacks;
+                Total = total;
             }
+        }
 
-            // ========================================
-            // Consume Azusaka after all damage
-            // ========================================
+        internal sealed class AttackPlan
+        {
+            private readonly PlayerAvatar caster;
+            internal readonly Vector2 Center;
+            internal readonly long HostileLayers;
+            internal readonly float BaseDamage;
+            internal readonly List<TargetSnapshot> Targets = new List<TargetSnapshot>();
+            private int nextHit;
+            private bool closed;
+            private bool applying;
+            private bool closeRequested;
+            private string closeReason;
 
-            int consumedStacks = 0;
+            // UnitAvatar's ordinary post-hit i-frame timer uses scaled time.
+            // Only bypass a flag created by a previous successful hit of THIS sequence.
+            // Never bypass pre-existing immunity, guard, dodge, or absolute invulnerability.
+            private static readonly System.Reflection.FieldInfo HitInvincibleField =
+                HarmonyLib.AccessTools.Field(typeof(UnitAvatar), "isHitInvincibleEnabled");
 
-            foreach (var target in hitTargets)
+            internal AttackPlan(PlayerAvatar owner)
             {
-                if (target == null)
-                    continue;
-
-                consumedStacks += ConsumeAzusaka(
-                    caster, target
-                );
+                caster = owner;
+                Center = owner.transform.position;
+                HostileLayers = owner.GetHostileFactionLayers(EDamageFromType.DirectAttack);
+                BaseDamage = CalculateBaseDamage(owner);
+                if (HitInvincibleField == null || HitInvincibleField.FieldType != typeof(bool))
+                    Debug.LogWarning("[AcheronMod][Ultimate] Post-hit immunity field unavailable; native protection retained.");
             }
 
-            Debug.Log(
-                $"[AcheronMod][Ultimate] Attack finished | " +
-                $"Targets hit: {hitTargets.Count} | " +
-                $"Total Azusaka consumed: {consumedStacks}"
-            );
+            internal void ApplyHit(int index, int weight, System.Action<Vector3> onSuccessfulHit = null)
+            {
+                if (closed || closeRequested || index != nextHit) return;
+                if (index < 0 || index > 3 || weight != (index == 3 ? 40 : 20))
+                    throw new System.ArgumentOutOfRangeException(nameof(index), "Unexpected ultimate hit phase.");
+                nextHit++;
+                applying = true;
+                int successful = 0;
+                try
+                {
+                    foreach (var snapshot in Targets)
+                    {
+                        if (closeRequested || caster == null || caster.IsDead || !NetworkServer.active)
+                            break;
+                        UnitAvatar target = snapshot.Target;
+                        if (!IsValidTarget(caster, target, HostileLayers)) continue;
+
+                        float amount = snapshot.Total * (weight / 100f);
+                        Vector2 direction = (Vector2)target.transform.position - Center;
+                        string targetName = target.name;
+                        uint targetId = target.netId;
+                        Vector3 hitPosition = target.transform.position;
+                        var damage = DamageInstance.GetDamage(caster, DamageId,
+                            target.transform.position, HostileLayers, amount,
+                            EDamageType.Slice, EDamageFromType.DirectAttack,
+                            direction.normalized, 1, 0f);
+                        damage.elementalType = EDamageElementalType.Chaos;
+                        damage.SetCustomColor(true, AcheronUltimateDamageParticlePatch.DamageColor);
+
+                        bool hasField = HitInvincibleField != null && HitInvincibleField.FieldType == typeof(bool);
+                        bool before = hasField && (bool)HitInvincibleField.GetValue(target);
+                        bool bypass = before && snapshot.OwnHitInvincibility;
+                        if (bypass) HitInvincibleField.SetValue(target, false);
+                        EApplyDamageResult result;
+                        try
+                        {
+                            result = target.ApplyDamage(damage);
+                            if (result == EApplyDamageResult.Success)
+                            {
+                                snapshot.Hit = true;
+                                successful++;
+                                // A successful hit may itself create the ordinary i-frame.
+                                if (hasField && target != null && !before &&
+                                    (bool)HitInvincibleField.GetValue(target))
+                                    snapshot.OwnHitInvincibility = true;
+                            }
+                        }
+                        finally
+                        {
+                            // Restore the original flag even on failure/exception.
+                            // A successful ApplyDamage is allowed to reset its native timer.
+                            if (bypass && target != null) HitInvincibleField.SetValue(target, true);
+                        }
+                        if (result == EApplyDamageResult.Success && onSuccessfulHit != null)
+                        {
+                            try { onSuccessfulHit(hitPosition); }
+                            catch (System.Exception ex)
+                            { Debug.LogWarning($"[AcheronMod][UltimateSlashFx] Bloom callback failed: {ex}"); }
+                        }
+                        Debug.Log($"[AcheronMod][Ultimate] Hit | Phase: {index + 1}/4 | Target: {targetName} | NetID: {targetId} | AzusakaSnapshot: {snapshot.Stacks}/{AzusakaDebuff.MaxStacks} | Weight: {weight}% | Total: {snapshot.Total:F2} | Requested: {amount:F2} | Result: {result} | OwnIFrameBypass: {bypass}");
+                    }
+                    Debug.Log($"[AcheronMod][Ultimate] Phase finished | Hit: {index + 1}/4 | Successful: {successful}");
+                }
+                finally
+                {
+                    applying = false;
+                    if (closeRequested) Close(closeReason);
+                }
+                if (index == 3) Close("Final hit completed");
+            }
+
+            // Consume only marks of targets successfully hit, once, including on interruption.
+            internal void Close(string reason)
+            {
+                if (closed) return;
+                if (applying)
+                {
+                    closeRequested = true;
+                    closeReason = reason;
+                    return;
+                }
+                closed = true;
+                int consumed = 0, hitCount = 0;
+                foreach (var snapshot in Targets)
+                {
+                    if (!snapshot.Hit) continue;
+                    hitCount++;
+                    if (snapshot.Target == null || caster == null || !NetworkServer.active) continue;
+                    try { consumed += ConsumeAzusaka(caster, snapshot.Target); }
+                    catch (System.Exception ex)
+                    {
+                        Debug.LogError($"[AcheronMod][Ultimate] Azusaka cleanup failed: {ex}");
+                    }
+                }
+                Debug.Log($"[AcheronMod][Ultimate] Attack finished | Reason: {reason} | Phases: {nextHit}/4 | Targets hit: {hitCount} | Total Azusaka consumed: {consumed}");
+                Targets.Clear();
+            }
         }
 
         // ========================================
@@ -283,27 +318,14 @@ namespace SephiriaAcheronMod.Combat
         // ========================================
 
         private static bool IsValidTarget(
-            PlayerAvatar caster,
-            UnitAvatar target,
-            Vector2 center,
-            long hostileLayers)
+            PlayerAvatar caster, UnitAvatar target, long hostileLayers)
         {
-            if (target == null ||
-                target == caster ||
-                target.IsDead ||
-                target.canBeTarget <= 0)
+            if (target == null || target == caster || target.IsDead ||
+                target.canBeTarget <= 0 || !target.gameObject.activeInHierarchy)
                 return false;
 
-            if (target.monsterType != EMonsterType.Dummy &&
-                !CombatManager.ContainsAttackableFaction(
-                    hostileLayers, target.faction))
-                return false;
-
-            Vector2 offset =
-                (Vector2)target.transform.position - center;
-
-            return offset.sqrMagnitude <=
-                AttackRadius * AttackRadius;
+            return target.monsterType == EMonsterType.Dummy ||
+                CombatManager.ContainsAttackableFaction(hostileLayers, target.faction);
         }
 
         // ========================================

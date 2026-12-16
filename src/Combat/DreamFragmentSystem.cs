@@ -134,7 +134,9 @@ namespace SephiriaAcheronMod.Combat
             private string pendingDebuffId;
             private int pendingDebuffFrame = -1;
 
-            public bool IsUltimateActive => ultimateActive;
+            public bool IsUltimateActive =>
+                ultimateActive ||
+                AcheronUltimateSequenceSystem.IsActive(player);
 
             public PlayerState(
                 PlayerAvatar player,
@@ -186,6 +188,12 @@ namespace SephiriaAcheronMod.Combat
 
             public void ResetFragments()
             {
+                if (AcheronUltimateSequenceSystem.IsActive(player))
+                {
+                    AcheronUltimateSequenceSystem.Cancel(
+                        "Dream fragment state reset");
+                }
+
                 fragments = 0;
                 generation++;
 
@@ -243,7 +251,7 @@ namespace SephiriaAcheronMod.Combat
             private void OnBasicAttackCreated(
                 int index, ProjectileBase projectile)
             {
-                if (!IsAcheronEquipped() || ultimateActive)
+                if (!IsAcheronEquipped() || IsUltimateActive)
                     return;
 
                 if (index != equippedWeapon.finalComboIdx)
@@ -267,7 +275,7 @@ namespace SephiriaAcheronMod.Combat
                     if (attackGeneration != generation)
                         return;
 
-                    if (!IsAcheronEquipped() || ultimateActive)
+                    if (!IsAcheronEquipped() || IsUltimateActive)
                         return;
 
                     if (!(target is UnitAvatar victim) ||
@@ -291,7 +299,7 @@ namespace SephiriaAcheronMod.Combat
             {
                 ClearPendingDebuff();
 
-                if (!IsAcheronEquipped() || ultimateActive)
+                if (!IsAcheronEquipped() || IsUltimateActive)
                     return;
 
                 // Electric and Plasma are excluded.
@@ -324,7 +332,7 @@ namespace SephiriaAcheronMod.Combat
 
                 if (!NetworkServer.active ||
                     !IsAcheronEquipped() ||
-                    ultimateActive)
+                    IsUltimateActive)
                     return;
 
                 if (!(debuff is AzusakaDebuff azusaka) ||
@@ -371,7 +379,7 @@ namespace SephiriaAcheronMod.Combat
                     CombatManager.Instance == null)
                     return false;
 
-                if (ultimateActive)
+                if (IsUltimateActive)
                     return false;
 
                 if (fragments < MaxFragments)
@@ -388,6 +396,10 @@ namespace SephiriaAcheronMod.Combat
 
                 try
                 {
+                    // Start the sequence before spending dream fragments.
+                    if (!AcheronUltimateSequenceSystem.TryBegin(player))
+                        return false;
+
                     int consumedFragments = fragments;
 
                     fragments = 0;
@@ -413,12 +425,16 @@ namespace SephiriaAcheronMod.Combat
                         $"Current fragments: {fragments}/{MaxFragments}"
                     );
 
-                    UltimateSystem.Execute(player);
-
                     return true;
                 }
                 catch (System.Exception exception)
                 {
+                    if (AcheronUltimateSequenceSystem.IsActive(player))
+                    {
+                        AcheronUltimateSequenceSystem.Cancel(
+                            "Ultimate execution failed");
+                    }
+
                     Debug.LogError(
                         $"[AcheronMod][Ultimate] " +
                         $"Execution failed: {exception}"
@@ -432,10 +448,13 @@ namespace SephiriaAcheronMod.Combat
 
                     ultimateActive = false;
 
-                    Debug.Log(
-                        "[AcheronMod][Ultimate] " +
-                        "Ultimate state ended."
-                    );
+                    if (AcheronUltimateSequenceSystem.IsActive(player))
+                    {
+                        Debug.Log(
+                            "[AcheronMod][Ultimate] " +
+                            "Target snapshot prepared. Awaiting timed hits."
+                        );
+                    }
                 }
             }
 
@@ -445,7 +464,7 @@ namespace SephiriaAcheronMod.Combat
 
             private void GainFragment(string source)
             {
-                if (!IsAcheronEquipped() || ultimateActive)
+                if (!IsAcheronEquipped() || IsUltimateActive)
                     return;
 
                 if (fragments >= MaxFragments)

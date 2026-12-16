@@ -39,6 +39,17 @@ $requiredAssets += @(0..3 | ForEach-Object {
     "fx\final_combo\trails\acheron_trail_{0:D2}.png" -f $_
 })
 
+$requiredAssets += "fx\ultimate\acheron_ultimate_wave.bundle"
+$requiredAssets += @(0..2 | ForEach-Object { "fx\ultimate\petals\acheron_petal_{0:D2}.png" -f $_ })
+$requiredAssets += @(0..8 | ForEach-Object { "fx\ultimate\slashes\acheron_ultimate_slash_{0:D2}.png" -f $_ })
+$requiredAssets += @(0..7 | ForEach-Object { "fx\ultimate\blooms\acheron_ultimate_bloom_{0:D2}.png" -f $_ })
+
+# Final ultimate FX (42 frames). Preserve the already-built phase 9 bundle.
+$requiredAssets += @(0..9 | ForEach-Object { "fx\ultimate\final_cut\acheron_final_cut_{0:D2}.png" -f $_ })
+$requiredAssets += @(0..7 | ForEach-Object { "fx\ultimate\final_fracture\acheron_final_fracture_{0:D2}.png" -f $_ })
+$requiredAssets += @(0..11 | ForEach-Object { "fx\ultimate\final_core\acheron_final_core_{0:D2}.png" -f $_ })
+$requiredAssets += @(0..11 | ForEach-Object { "fx\ultimate\final_shards\acheron_final_shards_{0:D2}.png" -f $_ })
+
 Write-Host ""
 Write-Host "[INFO] Validating project files..." -ForegroundColor Cyan
 if (-not (Test-Path -LiteralPath $GameDir -PathType Container)) {
